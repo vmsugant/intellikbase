@@ -1,0 +1,51 @@
+# Local / demo stack: Kafka + KBase API. Dev passwords only — not for production.
+# Assumes MySQL is already running locally on port 3306.
+# Usage: `docker compose up --build` (or `podman-compose up --build`) from repo root → API on http://localhost:7070
+
+services:
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    ports:
+      - "9092:9092"
+    environment:
+      # KRaft mode — no Zookeeper needed. Kafka manages its own metadata via Raft consensus.
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      # PLAINTEXT_HOST: your laptop (outside Docker). PLAINTEXT: containers on the same Docker network.
+      KAFKA_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://0.0.0.0:9092,CONTROLLER://kafka:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+
+  api:
+    build: .
+    ports:
+      - "7070:7070"
+    environment:
+      # host.docker.internal resolves to your Mac's localhost from inside the container — reaches local MySQL.
+      KBASE_DB_URL: jdbc:mysql://host.docker.internal:3306/kbase?createDatabaseIfNotExist=true&characterEncoding=UTF-8&serverTimezone=UTC
+      KBASE_DB_USER: root
+      KBASE_DB_PASSWORD: ""
+      KBASE_JWT_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      SERVER_PORT: "7070"
+      SPRING_DEVTOOLS_RESTART_ENABLED: "false"
+      # kafka is the service name — resolves on the Docker network.
+      KBASE_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on:
+      kafka:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

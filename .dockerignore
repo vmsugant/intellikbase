@@ -1,0 +1,9 @@
+# Build context for `docker build` / Compose: keep image small and layer cache friendly.
+target/
+.git
+.gitignore
+.cursor/
+**/.DS_Store
+*.iml
+.idea/
+.vscode/

@@ -1,0 +1,20 @@
+# Activate with: spring.profiles.active=local  (or SPRING_PROFILES_ACTIVE=local)
+spring:
+  config:
+    activate:
+      on-profile: local
+
+kbase:
+  seed:
+    enabled: true
+    demo-email: seed@kbase.local
+    # Dev-only — change locally; never commit real secrets.
+    demo-password: demo-demo
+    folder-name: "Getting started"
+    # JSON array: title, content, optional folder-name, optional tags. Spring Resource (classpath:, file:, …).
+    articles-file: "classpath:seed/local-articles.json"
+    # articles-file: "file:${user.home}/kbase-local-articles.json"
+
+logging:
+  level:
+    com.kbase.dev: INFO

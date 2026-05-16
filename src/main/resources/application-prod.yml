@@ -1,0 +1,14 @@
+# Activate with: spring.profiles.active=prod
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+kbase:
+  seed:
+    enabled: false
+
+logging:
+  level:
+    root: INFO
+    com.kbase: INFO

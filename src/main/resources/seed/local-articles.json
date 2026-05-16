@@ -1,0 +1,7 @@
+[
+  {
+    "title": "Welcome to KBase (local seed)",
+    "content": "This article was created by the local dev data seeder.\n\n- Log in with kbase.seed.demo-email / demo-password from application-local.yml.\n- Swagger: /swagger-ui.html",
+    "tags": ["seed", "readme"]
+  }
+]

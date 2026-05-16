@@ -1,0 +1,95 @@
+spring:
+  application:
+    name: kbase-api
+  mvc:
+    throw-exception-if-no-handler-found: true
+  datasource:
+    url: ${KBASE_DB_URL:jdbc:mysql://localhost:3306/kbase?createDatabaseIfNotExist=true&characterEncoding=UTF-8&serverTimezone=UTC}
+    username: ${KBASE_DB_USER:root}
+    password: ${KBASE_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+        one-indexed-parameters: false
+  # spring-boot-devtools (optional dep): restarts the app when the classpath changes after compile.
+  devtools:
+    restart:
+      enabled: true
+      # Appended to Boot’s default excludes (static/, templates/, etc.). Ant-style; uncomment to tune:
+      # additional-exclude: custom/no-restart/**
+    livereload:
+      # Set true if you use a LiveReload browser extension for static assets; REST-only API often leaves this off.
+      enabled: false
+
+  kafka:
+    bootstrap-servers: ${KBASE_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      group-id: kbase-consumers
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.kbase.kafka.event"
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+    tagsSorter: alpha
+
+# Profiles: use `local` for dev seed + typical local MySQL (see application-local.yml). Use `prod` in production (application-prod.yml).
+# Local seed: JSON array at kbase.seed.articles-file (classpath: or file:); see application-local.yml.
+kbase:
+  jwt:
+    secret: ${KBASE_JWT_SECRET:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+    expiration-ms: ${KBASE_JWT_EXPIRATION_MS:86400000}
+  seed:
+    enabled: false
+
+# Redis Streams demo queue (Redisson). Defaults for kbase-queue live only here — see KbaseQueueProperties.
+# KBASE_QUEUE_* env vars override without editing this file.
+kbase-queue:
+  enabled: ${KBASE_QUEUE_ENABLED:true}
+  env-suffix: ${KBASE_QUEUE_ENV_SUFFIX:local}
+  consumer:
+    message-wait-time-sec: 2
+    message-batch-size: 10
+    pending-idle-sec: 30
+    pending-batch-size: 10
+    max-retries: 3
+    poll-new-messages-ms: 1500
+    poll-pending-messages-ms: 10000
+  redis:
+    host: ${KBASE_QUEUE_REDIS_HOST:host.containers.internal}
+    port: ${KBASE_QUEUE_REDIS_PORT:6379}
+    password: ${KBASE_QUEUE_REDIS_PASSWORD:}
+    connection-pool-size: 8
+    connection-minimum-idle-size: 2
+    connect-timeout-ms: 5000
+    retry-attempts: 3
+
+server:
+  port: ${SERVER_PORT:7070}
+
+logging:
+  level:
+    org.flywaydb: INFO
